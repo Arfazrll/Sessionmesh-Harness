@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>ChatGPT Deterministic Fixture</title></head>
+  <body data-provider="chatgpt-web" data-native-conversation-id="chatgpt-fixture-conv-01">
+    <main>
+      <div data-testid="conversation-turn-list" data-role="conversation">
+        <article data-testid="conversation-turn-1" data-message-id="cgpt-u1" data-message-author-role="user">
+          <div class="markdown">Summarize our combined SQLite WAL + loop-prevention architecture.</div>
+        </article>
+        <article data-testid="conversation-turn-2" data-message-id="cgpt-a1" data-message-author-role="assistant">
+          <div class="markdown">The architecture pairs transactional SQLite WAL event sourcing with origin/idempotency loop suppression across Claude, Gemini, and ChatGPT.</div>
+        </article>
+      </div>
+    </main>
+    <textarea id="prompt-textarea" data-sm-prompt-input></textarea>
+  </body>
+</html>

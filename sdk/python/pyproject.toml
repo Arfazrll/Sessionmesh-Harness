@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sessionmesh"
+version = "0.1.0"
+description = "Official Python SDK for SessionMesh — Universal AI Session Synchronization Harness (USP v1.0.0)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sessionmesh*"]

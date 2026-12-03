@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sessionmesh.dev/schemas/usp/1.0.0/event-envelope.schema.json",
+  "title": "USP Event Envelope v1.0.0",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "protocol_version",
+    "event_id",
+    "session_id",
+    "branch_id",
+    "origin_id",
+    "provider_id",
+    "event_type",
+    "logical_clock",
+    "sequence",
+    "parent_event_ids",
+    "idempotency_key",
+    "timestamp",
+    "payload",
+    "content_hash",
+    "schema_version"
+  ],
+  "properties": {
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "session_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "branch_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "origin_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "provider_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "native_conversation_id": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "native_message_id": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "session.created",
+        "session.updated",
+        "session.archived",
+        "session.deleted",
+        "session.joined",
+        "session.detached",
+        "message.created",
+        "message.delta",
+        "message.completed",
+        "message.updated",
+        "message.deleted",
+        "message.regenerated",
+        "context.compiled",
+        "context.applied",
+        "artifact.created",
+        "artifact.updated",
+        "memory.created",
+        "memory.updated",
+        "branch.created",
+        "branch.merged",
+        "checkpoint.created",
+        "provider.connected",
+        "provider.disconnected",
+        "sync.started",
+        "sync.completed",
+        "sync.failed",
+        "sync.conflict",
+        "sync.acknowledged"
+      ]
+    },
+    "logical_clock": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parent_event_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "correlation_id": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

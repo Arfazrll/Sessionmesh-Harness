@@ -1,31 +1,68 @@
-# Built things
-_Debug/
-Compiled/
+/target/
+**/*.rs.bk
+*.pdb
 
-# AudioCache can be rebuilt from sources
-AudioCache/
+node_modules/
+.pnpm-store/
+dist/
+build/
+.svelte-kit/
+.wxt/
+.output/
+.vite/
+*.tsbuildinfo
+*.tgz
+npm-debug.log*
+pnpm-debug.log*
 
-# Lockfile
-_OpenInEditor.lock
 
-# User settings
-Game.agf.user
-*.crm.user
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Backups
-Game.agf.bak
-backup_acsprset.spr
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sessionmesh
+.sessionmesh/
+data/
+secrets/
+*.pid
 
-# Memory dumps
-*.dmp
+playwright-report/
+test-results/
+coverage/
+lcov.info
+*.profraw
 
-# Temporary files
-# temporarily created during sprite or room background compression
-~aclzw.tmp
-# temporary, main game data, before getting packed into exe
-game28.dta
-# temporary build of the game before being moved to Compiled/ folder
-*.exe
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+credentials.enc.json
 
-# Log files
-warnings.log
+docker-compose.override.yml
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.log
+*.tmp
+*.bak

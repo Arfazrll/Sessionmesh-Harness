@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" width="360" height="64" role="img" aria-label="SessionMesh Wordmark">
+  <rect x="2" y="8" width="48" height="48" rx="10" fill="#7C3AED"/>
+  <circle cx="17" cy="24" r="4.5" fill="#FFFFFF"/>
+  <circle cx="35" cy="24" r="4.5" fill="#22D3EE"/>
+  <circle cx="26" cy="40" r="4.5" fill="#FFFFFF"/>
+  <line x1="17" y1="24" x2="35" y2="24" stroke="#E4E4E7" stroke-width="2"/>
+  <line x1="17" y1="24" x2="26" y2="40" stroke="#E4E4E7" stroke-width="2"/>
+  <line x1="35" y1="24" x2="26" y2="40" stroke="#22D3EE" stroke-width="2"/>
+  <text x="64" y="34" font-family="Space Grotesk, DM Sans, system-ui, sans-serif" font-size="24" font-weight="700" fill="#18181B">SessionMesh</text>
+  <text x="64" y="51" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#71717A">ONE SESSION. ANY AI. EVERYWHERE.</text>
+</svg>

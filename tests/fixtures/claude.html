@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Claude Deterministic Fixture</title></head>
+  <body data-provider="claude-web" data-native-conversation-id="claude-fixture-conv-01">
+    <main data-testid="conversation-messages" data-role="conversation">
+      <div data-testid="user-message" data-message-id="claude-u1" data-role="user">
+        <div class="standard-markdown">Design a local-first SQLite WAL synchronization harness in Rust.</div>
+      </div>
+      <div data-testid="assistant-message" data-message-id="claude-a1" data-role="assistant">
+        <div class="standard-markdown">Use an append-only event table with idempotency keys, logical clocks, and materialized projections in the same SQLite transaction.</div>
+      </div>
+    </main>
+    <div class="ProseMirror" contenteditable="true" data-sm-prompt-input></div>
+  </body>
+</html>

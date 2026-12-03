@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sessionmesh.dev/schemas/usp/1.0.0/session.schema.json",
+  "title": "USP Universal Session v1.0.0",
+  "type": "object",
+  "required": [
+    "session_id",
+    "title",
+    "active_branch_id",
+    "status",
+    "created_at",
+    "updated_at",
+    "version",
+    "privacy"
+  ],
+  "properties": {
+    "session_id": { "type": "string", "format": "uuid" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "description": { "type": "string", "maxLength": 4096 },
+    "active_branch_id": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["active", "archived", "deleted"] },
+    "shared_instructions": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "metadata": { "type": "object" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "version": { "type": "integer", "minimum": 1 },
+    "privacy": {
+      "type": "object",
+      "required": ["sync_paused", "allow_memory_sharing", "allow_artifact_transfer"],
+      "properties": {
+        "sync_paused": { "type": "boolean" },
+        "allow_memory_sharing": { "type": "boolean" },
+        "allow_artifact_transfer": { "type": "boolean" },
+        "allowed_providers": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

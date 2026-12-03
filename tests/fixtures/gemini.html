@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Gemini Deterministic Fixture</title></head>
+  <body data-provider="gemini-web" data-native-conversation-id="gemini-fixture-conv-01">
+    <main data-role="conversation">
+      <user-query data-message-id="gemini-u1" data-role="user">
+        <div class="query-text">How should we prevent infinite echo loops across browser tabs?</div>
+      </user-query>
+      <model-response data-message-id="gemini-a1" data-role="assistant">
+        <div class="model-response-text">Track origin_id, event_id, correlation_id, and prepared-context content hashes to suppress re-ingestion.</div>
+      </model-response>
+    </main>
+    <div class="ql-editor" contenteditable="true" data-sm-prompt-input></div>
+  </body>
+</html>

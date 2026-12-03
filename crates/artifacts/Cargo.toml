@@ -1,0 +1,20 @@
+[package]
+name = "sessionmesh-artifacts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sessionmesh-protocol.workspace = true
+sessionmesh-security.workspace = true
+sha2.workspace = true
+hex.workspace = true
+flate2.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

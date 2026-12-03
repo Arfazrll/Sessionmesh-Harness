@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sessionmesh.dev/schemas/usp/1.0.0/archive-manifest.schema.json",
+  "title": "SessionMesh Portable Archive Manifest (.sessionmesh) v1.0.0",
+  "type": "object",
+  "required": [
+    "format",
+    "protocol_version",
+    "exported_at",
+    "session_id",
+    "event_count",
+    "message_count",
+    "artifact_count",
+    "secrets_stripped",
+    "integrity_sha256"
+  ],
+  "properties": {
+    "format": { "const": "sessionmesh-archive-v1" },
+    "protocol_version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "exported_at": { "type": "string", "format": "date-time" },
+    "session_id": { "type": "string", "format": "uuid" },
+    "event_count": { "type": "integer", "minimum": 0 },
+    "message_count": { "type": "integer", "minimum": 0 },
+    "artifact_count": { "type": "integer", "minimum": 0 },
+    "secrets_stripped": { "const": true },
+    "integrity_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

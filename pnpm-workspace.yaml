@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "adapters/*"
+  - "apps/*"
+
+onlyBuiltDependencies:
+  - esbuild
+ignoredBuiltDependencies:
+  - spawn-sync

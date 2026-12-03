@@ -1,0 +1,30 @@
+{
+  "name": "@sessionmesh/browser-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "test": "node -e \"console.log('browser-extension ready')\""
+  },
+  "dependencies": {
+    "@sessionmesh/protocol-types": "workspace:*",
+    "@sessionmesh/provider-adapter-sdk": "workspace:*",
+    "@sessionmesh/adapter-chatgpt": "workspace:*",
+    "@sessionmesh/adapter-claude": "workspace:*",
+    "@sessionmesh/adapter-copilot": "workspace:*",
+    "@sessionmesh/adapter-gemini": "workspace:*",
+    "@sessionmesh/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@wxt-dev/module-svelte": "^2.0.5",
+    "svelte": "^5.20.0",
+    "typescript": "^5.8.2",
+    "wxt": "^0.20.0"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "description": "Example USP v1.0.0 event sequence demonstrating Claude -> Gemini -> ChatGPT cross-provider handoff",
+  "events": [
+    {
+      "protocol_version": "1.0.0",
+      "event_id": "019412a0-0001-7000-8000-000000000001",
+      "session_id": "019412a0-0000-7000-8000-000000000000",
+      "branch_id": "019412a0-0000-7000-8000-000000000010",
+      "origin_id": "ext:claude-tab-1",
+      "provider_id": "claude-web",
+      "native_conversation_id": "claude-conv-example-01",
+      "native_message_id": "claude-msg-u1",
+      "event_type": "message.created",
+      "logical_clock": 1,
+      "sequence": 1,
+      "parent_event_ids": [],
+      "correlation_id": null,
+      "idempotency_key": "claude-web:claude-conv-example-01:claude-msg-u1",
+      "timestamp": "2026-12-03T05:00:00Z",
+      "payload": {
+        "message_id": "019412a0-0002-7000-8000-000000000001",
+        "role": "user",
+        "blocks": [
+          { "type": "text", "text": "Design an offline-first event store using SQLite WAL." }
+        ],
+        "excluded_from_sync": false
+      },
+      "content_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "schema_version": 1
+    },
+    {
+      "protocol_version": "1.0.0",
+      "event_id": "019412a0-0001-7000-8000-000000000002",
+      "session_id": "019412a0-0000-7000-8000-000000000000",
+      "branch_id": "019412a0-0000-7000-8000-000000000010",
+      "origin_id": "ext:claude-tab-1",
+      "provider_id": "claude-web",
+      "native_conversation_id": "claude-conv-example-01",
+      "native_message_id": "claude-msg-a1",
+      "event_type": "message.completed",
+      "logical_clock": 2,
+      "sequence": 2,
+      "parent_event_ids": ["019412a0-0001-7000-8000-000000000001"],
+      "correlation_id": null,
+      "idempotency_key": "claude-web:claude-conv-example-01:claude-msg-a1",
+      "timestamp": "2026-12-03T05:00:04Z",
+      "payload": {
+        "message_id": "019412a0-0002-7000-8000-000000000002",
+        "role": "assistant",
+        "blocks": [
+          { "type": "markdown", "markdown": "Use an append-only `events` table with `UNIQUE(session_id, idempotency_key)` and materialized projections updated in the same transaction." }
+        ],
+        "excluded_from_sync": false
+      },
+      "content_hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "schema_version": 1
+    },
+    {
+      "protocol_version": "1.0.0",
+      "event_id": "019412a0-0001-7000-8000-000000000003",
+      "session_id": "019412a0-0000-7000-8000-000000000000",
+      "branch_id": "019412a0-0000-7000-8000-000000000010",
+      "origin_id": "core:context-compiler",
+      "provider_id": "gemini-web",
+      "native_conversation_id": "gemini-conv-example-01",
+      "native_message_id": null,
+      "event_type": "context.compiled",
+      "logical_clock": 3,
+      "sequence": 1,
+      "parent_event_ids": ["019412a0-0001-7000-8000-000000000002"],
+      "correlation_id": "019412a0-0009-7000-8000-000000000001",
+      "idempotency_key": "context-compile:019412a0-0009-7000-8000-000000000001",
+      "timestamp": "2026-12-03T05:00:10Z",
+      "payload": {
+        "policy": "full",
+        "target_provider": "gemini-web",
+        "included_message_count": 2,
+        "excluded_message_count": 0,
+        "estimated_tokens": 58,
+        "revision_hash": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
+      },
+      "content_hash": "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7",
+      "schema_version": 1
+    }
+  ]
+}

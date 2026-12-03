@@ -1,0 +1,30 @@
+services:
+  sessionmesh:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:4180:4180"
+    environment:
+      SESSIONMESH_HOST: 0.0.0.0
+      SESSIONMESH_PORT: 4180
+      SESSIONMESH_DATA_DIR: /data
+      SESSIONMESH_AUTH_TOKEN: ${SESSIONMESH_AUTH_TOKEN:-}
+    volumes:
+      - sessionmesh_data:/data
+    restart: unless-stopped
+
+  sessionmesh-relay:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    command: ["relay", "serve", "--host", "0.0.0.0", "--port", "4181"]
+    ports:
+      - "127.0.0.1:4181:4181"
+    environment:
+      SESSIONMESH_RELAY_TOKEN: ${SESSIONMESH_RELAY_TOKEN:-change-me-relay-token}
+    profiles: ["relay"]
+    restart: unless-stopped
+
+volumes:
+  sessionmesh_data:
