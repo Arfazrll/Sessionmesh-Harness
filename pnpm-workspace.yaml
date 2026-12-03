@@ -3,6 +3,7 @@ packages:
   - "adapters/*"
   - "apps/*"
 
+strictDepBuilds: false
 onlyBuiltDependencies:
   - esbuild
 ignoredBuiltDependencies:
