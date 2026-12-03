@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" width="360" height="64" role="img" aria-label="SessionMesh Wordmark">
-  <rect x="2" y="8" width="48" height="48" rx="10" fill="#7C3AED"/>
-  <circle cx="17" cy="24" r="4.5" fill="#FFFFFF"/>
-  <circle cx="35" cy="24" r="4.5" fill="#22D3EE"/>
-  <circle cx="26" cy="40" r="4.5" fill="#FFFFFF"/>
-  <line x1="17" y1="24" x2="35" y2="24" stroke="#E4E4E7" stroke-width="2"/>
-  <line x1="17" y1="24" x2="26" y2="40" stroke="#E4E4E7" stroke-width="2"/>
-  <line x1="35" y1="24" x2="26" y2="40" stroke="#22D3EE" stroke-width="2"/>
-  <text x="64" y="34" font-family="Space Grotesk, DM Sans, system-ui, sans-serif" font-size="24" font-weight="700" fill="#18181B">SessionMesh</text>
-  <text x="64" y="51" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#71717A">ONE SESSION. ANY AI. EVERYWHERE.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" fill="none" role="img" aria-label="SessionMesh — One session. Any AI. Everywhere.">
+  <rect x="2" y="8" width="48" height="48" rx="8" fill="#10120F" stroke="#343A31" stroke-width="1.5"/>
+  <path d="M13 21H22L26.5 32L22 43H13" stroke="#A8B49A" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M26.5 32H40" stroke="#F1F2EB" stroke-width="2.25" stroke-linecap="square"/>
+  <circle cx="13" cy="21" r="2.75" fill="#F1F2EB"/>
+  <circle cx="13" cy="43" r="2.75" fill="#F1F2EB"/>
+  <circle cx="26.5" cy="32" r="3" fill="#A8B49A"/>
+  <circle cx="40" cy="32" r="2.75" fill="#F1F2EB"/>
+  <text x="66" y="34" fill="#161914" font-family="IBM Plex Sans, system-ui, -apple-system, sans-serif" font-size="25" font-weight="600" letter-spacing="-0.6">SessionMesh</text>
+  <text x="66" y="51" fill="#52594D" font-family="IBM Plex Mono, ui-monospace, monospace" font-size="10.5" letter-spacing="1.2">ONE SESSION. ANY AI. EVERYWHERE.</text>
 </svg>

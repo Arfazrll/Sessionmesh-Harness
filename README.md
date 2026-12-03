@@ -1,74 +1,356 @@
-<p align="center">
-  <img src="docs/assets/sessionmesh-wordmark.svg" alt="SessionMesh — One Session. Any AI. Everywhere." width="360" />
+<p align="left">
+  <img src="docs/assets/sessionmesh-wordmark.svg" alt="SessionMesh — One session. Any AI. Everywhere." width="360" />
 </p>
 
 # SessionMesh
 
-**One Session. Any AI. Everywhere.**
+**One session. Any AI. Everywhere.**
+**Your context belongs to you.**
 
-SessionMesh is an open-source, **local-first universal AI session synchronization harness** built in Rust, TypeScript, SvelteKit, and Manifest V3. It solves AI session fragmentation by letting users share, synchronize, compile, transfer, branch, checkpoint, and port conversations, shared memory, and artifacts across ChatGPT, Claude, Google Gemini, Ollama, OpenAI-compatible endpoints, CLI tools, and MCP agents — without a mandatory cloud account.
+SessionMesh is an open-source, local-first universal AI session synchronization harness built with a Rust core, SQLite WAL event store, Manifest V3 browser extension, SvelteKit operations dashboard, Vue 3 public product site, MCP server, and typed SDKs.
 
-> **Philosophy:** AI sessions belong to users, not AI providers.
-
----
-
-## Core Capabilities & Honest Boundaries
-
-SessionMesh strictly separates four synchronization layers and never misrepresents injected overlay UI as native provider messages:
-
-1. **Shared Session Synchronization** — Append-only USP v1.0.0 event sourcing in SQLite WAL with deterministic `(logical_clock, sequence, event_id)` ordering, idempotency deduplication, and authenticated WebSocket distribution.
-2. **Visible Transcript Capture (Browser-Native Mode)** — Manifest V3 WXT/Svelte extension with Shadow DOM sidebar and IndexedDB offline queue for `chatgpt.com`, `claude.ai`, and `gemini.google.com`. No cookie scraping, no private undocumented endpoints, and **no automatic prompt submission by default**.
-3. **Model Context Synchronization (Context Compiler)** — Compiles universal sessions with 7 context policies (`full`, `incremental`, `recent_messages`, `selective`, `relevant`, `summarized`, `custom`), explicit token budget estimates, per-message privacy exclusions, secret redaction, and indirect prompt-injection delimiter neutralization.
-4. **Universal Workspace & Local AI Mode** — Official API adapters (OpenAI, Anthropic, Google Gemini), 100% offline Ollama, OpenAI-compatible local endpoints, streaming deltas, parallel model comparison, non-destructive DAG branching, checkpoints, content-addressable SHA-256 artifacts, SQLite FTS5 shared memory, `.sessionmesh` portable archives, MCP JSON-RPC 2.0 server, and optional zero-knowledge XChaCha20-Poly1305 relay.
+It introduces a provider-independent universal session layer—the **Universal Session Protocol (USP v1.0.0)**—so conversations, constraints, shared memory, branches, checkpoints, and artifacts remain owned by the user instead of trapped inside isolated AI provider silos.
 
 ---
 
-## Architecture
+## Table of Contents
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md), [protocol/specification/USP-v1.md](protocol/specification/USP-v1.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+1. [Problem Statement](#1-problem-statement)
+2. [Design Philosophy & Explicit Boundaries](#2-design-philosophy--explicit-boundaries)
+3. [System Architecture](#3-system-architecture)
+4. [Monorepo Structure](#4-monorepo-structure)
+5. [Provider Capability Matrix](#5-provider-capability-matrix)
+6. [Prerequisites & Installation](#6-prerequisites--installation)
+7. [Running Locally](#7-running-locally)
+8. [CLI Command Reference](#8-cli-command-reference)
+9. [REST API, WebSocket & Universal Session Protocol](#9-rest-api-websocket--universal-session-protocol)
+10. [MCP Server & Coding Agent Integrations](#10-mcp-server--coding-agent-integrations)
+11. [SDK Usage (TypeScript & Python)](#11-sdk-usage-typescript--python)
+12. [Security & Privacy Architecture](#12-security--privacy-architecture)
+13. [Testing & Verification](#13-testing--verification)
+14. [Measured Benchmarks](#14-measured-benchmarks)
+15. [Known Limitations & Roadmap](#15-known-limitations--roadmap)
+16. [Contributing & License](#16-contributing--license)
 
+---
+
+## 1. Problem Statement
+
+Modern software engineering and research workflows rarely stay inside a single AI platform. Users move continuously between Claude, ChatGPT, Google Gemini, Microsoft/GitHub Copilot, local Ollama models, and terminal coding agents (Claude Code, Codex, Gemini CLI, OpenCode).
+
+Because every platform stores conversation history, instructions, and uploaded files in its own silo, switching models forces manual copy-paste, repeated system context, lost provenance, and fragmented records.
+
+SessionMesh solves this fragmentation at the infrastructure layer by maintaining a durable, local-first universal session log that adapters read from and compile context out of under explicit user control.
+
+---
+
+## 2. Design Philosophy & Explicit Boundaries
+
+SessionMesh is **infrastructure, not an AI model or chatbot wrapper**. It enforces four distinct synchronization boundaries and never misrepresents injected UI as native vendor history:
+
+| Boundary | Definition | SessionMesh Behavior |
+|---|---|---|
+| **Shared Session Synchronization** | Replicating normalized USP v1.0.0 events across SessionMesh clients | Persisted transactionally in local SQLite WAL, then broadcast over authenticated WebSocket with cursor replay. |
+| **Visible Transcript Capture** | Reading user-visible rendered messages on supported AI web apps | Performed via Manifest V3 adapters with fallback DOM selectors. Never reads cookies, auth tokens, or private endpoints. |
+| **Model Context Synchronization** | Compiling universal history into a provider-compatible context package | Filtered by policy, privacy exclusions, secret redaction, and prompt-injection delimiters. Prepared in browser editors without auto-submitting by default. |
+| **Native Provider History / Model State** | Mutating vendor server history or reading internal KV caches / hidden system prompts | Not attempted unless explicitly supported by an official provider API. |
+
+---
+
+## 3. System Architecture
+
+```text
+Presentation & Client Layer
+├── apps/website            Vue 3 + TypeScript public site & deterministic /preview simulator
+├── apps/dashboard          SvelteKit + Tailwind local 15-view management console
+├── apps/browser-extension  WXT + Svelte Manifest V3 extension (Shadow DOM sidebar + IndexedDB queue)
+├── crates/cli              Native `sessionmesh` CLI binary
+├── crates/mcp              JSON-RPC 2.0 MCP stdio server (10 scoped tools)
+└── packages/*, sdk/python  TypeScript SDK, Provider Adapter SDK, Python SDK
+
+Integration & Adapter Layer
+├── adapters/chatgpt        chatgpt-web DOM adapter
+├── adapters/claude         claude-web DOM adapter
+├── adapters/gemini         gemini-web DOM adapter
+├── adapters/copilot        copilot-web DOM adapter (copilot.microsoft.com & github.com/copilot)
+└── crates/adapters         OpenAI, Anthropic, Google Gemini, GitHub Models, Ollama, OpenAI-compatible
+
+Harness Core (127.0.0.1:4180)
+├── crates/protocol         USP v1.0.0 envelopes (28 event types), canonical SHA-256, JSON + MessagePack
+├── crates/core             Runtime, Tokio event bus, dead-letter buffer, .sessionmesh archive engine
+├── crates/context          Context Compiler (7 policies, token budgets, indirect prompt-injection framing)
+├── crates/security         XChaCha20-Poly1305 vault, Argon2id KDF, Bearer auth, Origin allowlist, redactor
+├── crates/api              Axum /api/v1 REST + OpenAPI 3.1 + authenticated WebSocket
+└── crates/relay            Optional self-hosted zero-knowledge E2EE cross-device relay
+
+Local-First Persistence
+├── crates/storage          24-table normalized SQLite WAL schema + FTS5 shared memory index
+└── crates/artifacts        Content-addressable SHA-256 disk store with gzip compression & quotas
 ```
-Browser Extension (MV3 / WXT / Svelte) ──┐
-SvelteKit Dashboard (15 Views) ──────────┼──► Rust Core Runtime (127.0.0.1:4180)
-CLI (sessionmesh) & MCP Server ──────────┤      ├── Axum /api/v1 REST + Auth WebSocket
-TypeScript / Python / Rust SDKs ─────────┘      ├── Context Compiler & Security Vault (XChaCha20-Poly1305)
-                                                ├── SQLite WAL + FTS5 Event Store (24 tables)
-                                                ├── Content-Addressable Artifact Store (SHA-256)
-                                                └── Official & Local API Adapters + Optional E2EE Relay
+
+Detailed architectural documents:
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) (full 24-table inventory and Mermaid ERD)
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)
+- [docs/ADR/](docs/ADR/ADR-001-local-first-sqlite-wal.md)
+- [protocol/specification/USP-v1.md](protocol/specification/USP-v1.md)
+
+---
+
+## 4. Monorepo Structure
+
+```text
+Sessionmesh-Harness/
+├── crates/
+│   ├── protocol/           USP v1.0.0 data model, validation, canonical hashing, MessagePack
+│   ├── security/           XChaCha20-Poly1305 vault, Argon2id, secret redaction, origin validation
+│   ├── storage/            SQLite WAL event store, projections, branching, checkpoints, FTS5 memory
+│   ├── context/            Context Compiler (7 policies, token budgeting, prompt-injection safety)
+│   ├── artifacts/          SHA-256 content-addressable blob storage, compression, GC
+│   ├── adapters/           Provider trait, capability negotiation, official & local API adapters
+│   ├── core/               SessionMeshRuntime, event bus, workspace orchestration, archive export/import
+│   ├── api/                Axum /api/v1 HTTP + WebSocket server, rate limiter, OpenAPI spec
+│   ├── mcp/                Scoped JSON-RPC 2.0 MCP stdio server
+│   ├── relay/              Optional zero-knowledge XChaCha20-Poly1305 relay server
+│   └── cli/                `sessionmesh` CLI entrypoint
+├── apps/
+│   ├── website/            Public Vue 3 + TypeScript + Tailwind website and /preview simulator
+│   ├── dashboard/          Local SvelteKit 15-view operations dashboard & Universal Workspace
+│   └── browser-extension/  Manifest V3 WXT + Svelte browser extension (Chrome / Edge)
+├── adapters/
+│   ├── chatgpt/            @sessionmesh/adapter-chatgpt
+│   ├── claude/             @sessionmesh/adapter-claude
+│   ├── gemini/             @sessionmesh/adapter-gemini
+│   └── copilot/            @sessionmesh/adapter-copilot
+├── packages/
+│   ├── protocol-types/     @sessionmesh/protocol-types
+│   ├── provider-adapter-sdk/ @sessionmesh/provider-adapter-sdk
+│   └── typescript-sdk/     @sessionmesh/sdk
+├── sdk/
+│   └── python/             Zero-dependency Python client SDK + unittest suite
+├── protocol/
+│   ├── specification/      USP-v1.md
+│   ├── schemas/            JSON Schema 2020-12 definitions
+│   └── examples/           Cross-provider handoff event sequences
+├── migrations/             0001_initial_schema.sql
+├── benchmarks/             Release Rust benchmark runner (`sessionmesh-bench`)
+├── tests/
+│   ├── fixtures/           Deterministic Claude, Gemini, ChatGPT, and Copilot HTML fixtures
+│   └── browser/            Scenario A live runtime E2E test & Playwright spec
+├── docker/                 Optional Dockerfile & root docker-compose.yml
+└── docs/                   Benchmarks, threat model, capability matrix, MCP, SDK, ADRs
 ```
 
 ---
 
-## Quick Start (Native Local-First — No Docker Required)
+## 5. Provider Capability Matrix
 
-### Prerequisites
-- Rust 1.85+ (`cargo`)
-- Node.js 22+ & `pnpm` 10+
-- Python 3.10+ (optional, for Python SDK)
+Every provider declares explicit capability flags negotiated via `POST /api/v1/providers/:id/negotiate`. Full matrix: [docs/PROVIDER_CAPABILITY_MATRIX.md](docs/PROVIDER_CAPABILITY_MATRIX.md).
 
-### 1. Initialize & Start Local Runtime
+| Provider ID | Surface | Status | Capture | Context Preparation | Direct API Submit | Native History Mutation | Offline Support |
+|---|---|---|---|---|---|---|---|
+| `claude-web` | Browser (`claude.ai`) | Experimental | Visible DOM | Editor prep (no auto-submit) | No | No | IndexedDB queue |
+| `chatgpt-web` | Browser (`chatgpt.com`) | Experimental | Visible DOM | Editor prep (no auto-submit) | No | No | IndexedDB queue |
+| `gemini-web` | Browser (`gemini.google.com`) | Experimental | Visible DOM | Editor prep (no auto-submit) | No | No | IndexedDB queue |
+| `copilot-web` | Browser (`copilot.microsoft.com`, `github.com/copilot`) | Experimental | Visible DOM | Editor prep (no auto-submit) | No | No | IndexedDB queue |
+| `openai-api` | Official API | Implemented | Direct + SSE | Native messages payload | Yes | No | No |
+| `anthropic-api` | Official API | Implemented | Direct + SSE | Native messages payload | Yes | No | No |
+| `gemini-api` | Official API | Implemented | Direct | Native contents payload | Yes | No | No |
+| `github-models-api` | Official API (`models.github.ai/inference`) | Implemented | Direct + SSE | OpenAI-compatible payload | Yes | No | No |
+| `ollama` | Local API (`127.0.0.1:11434`) | Implemented | Local NDJSON | Local messages payload | Yes | No | Full offline |
+| `openai-compatible` | Local / Remote API | Implemented | Direct + SSE | OpenAI-compatible payload | Yes | No | When local |
+| `fixture-alpha`, `fixture-beta` | Test Fixtures | Implemented | Deterministic | Deterministic | Yes | No | Full offline |
+
+---
+
+## 6. Prerequisites & Installation
+
+The default installation runs natively without Docker, Redis, PostgreSQL, or cloud accounts.
+
+### Required Toolchains
+- **Rust**: 1.85+ (`rustc`, `cargo`, `rustfmt`, `clippy`)
+- **Node.js**: 22+
+- **pnpm**: 10+ (or 11+)
+- **Python**: 3.10+ (optional, only for Python SDK)
+
+### Clone & Install Dependencies
+
 ```bash
+git clone https://github.com/Arfazrll/Sessionmesh-Harness.git
+cd Sessionmesh-Harness
+
+# Install all workspace JavaScript/TypeScript packages (website, dashboard, extension, SDKs, adapters)
+pnpm install
+
+# Build the Rust CLI & local runtime binary
 cargo build --release -p sessionmesh-cli
+```
+
+---
+
+## 7. Running Locally
+
+### A. Public Product Website (Vue 3 + Interactive `/preview` Simulator)
+
+Runs completely standalone in the browser with no backend required:
+
+```bash
+pnpm --filter @sessionmesh/website dev
+```
+
+Open `http://localhost:4174` (routes: `/`, `/preview`, `/architecture`, `/developers`, `/about`, `/roadmap`).
+
+To preview the production static bundle instead:
+
+```bash
+pnpm --filter @sessionmesh/website build
+pnpm --filter @sessionmesh/website preview
+```
+
+### B. Local Rust Core Runtime (API + WebSocket + SQLite WAL)
+
+```bash
+# Windows PowerShell
+.\target\release\sessionmesh.exe init
+.\target\release\sessionmesh.exe config --show-token
+.\target\release\sessionmesh.exe start
+
+# macOS / Linux
 ./target/release/sessionmesh init
 ./target/release/sessionmesh config --show-token
 ./target/release/sessionmesh start
 ```
 
-### 2. Launch the Web Dashboard (15 Views)
+The local runtime binds to `http://127.0.0.1:4180/api/v1` and `ws://127.0.0.1:4180/api/v1/ws`.
+
+### C. Local 15-View Operations Dashboard (SvelteKit)
+
+Run in development mode alongside `sessionmesh start`:
+
 ```bash
-pnpm install
-pnpm -r build
 pnpm --filter @sessionmesh/dashboard dev
-# Or serve the built static dashboard directly from the Rust runtime:
+```
+
+Open `http://localhost:5173`, navigate to **Settings**, and paste your bearer token from `sessionmesh config --show-token`.
+
+Or serve the compiled static dashboard directly from the Rust runtime on port `4180`:
+
+```bash
+pnpm --filter @sessionmesh/dashboard build
 ./target/release/sessionmesh start --dashboard-dir apps/dashboard/build
 ```
 
-### 3. Load the Browser Extension (Chrome / Edge / Chromium)
-1. Build the extension: `pnpm --filter @sessionmesh/browser-extension build`
-2. Open `chrome://extensions` → enable **Developer Mode** → **Load unpacked** → select `apps/browser-extension/.output/chrome-mv3`.
-3. Open the popup, paste your local token from `sessionmesh config --show-token`, select or create a universal session, and open `claude.ai`, `gemini.google.com`, or `chatgpt.com`.
+### D. Browser Extension (Chrome / Microsoft Edge / Chromium MV3)
 
-### 4. Connect Claude Code / Codex / Gemini CLI / OpenCode via MCP
+```bash
+pnpm -r build
+```
+
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `apps/browser-extension/.output/chrome-mv3`.
+4. Open the SessionMesh popup, paste your bearer token from `sessionmesh config --show-token`, select or create a universal session, and open `claude.ai`, `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, or `github.com/copilot`.
+
+### E. Optional Self-Hosted E2EE Relay & Docker
+
+```bash
+# Native relay binary
+./target/release/sessionmesh relay serve --host 127.0.0.1 --port 4181
+
+# Optional Docker Compose (runtime + relay profile)
+docker compose --profile relay up --build
+```
+
+---
+
+## 8. CLI Command Reference
+
+All commands support `--json` for machine-readable output and `--data-dir <PATH>` to isolate local state.
+
+```bash
+sessionmesh init                                          # Initialize SQLite WAL DB, artifact store & auth token
+sessionmesh start [--host 127.0.0.1] [--port 4180]        # Start local HTTP/WebSocket harness
+sessionmesh stop                                          # Stop running daemon recorded in PID file
+sessionmesh status                                        # Check API reachability, DB integrity & counts
+sessionmesh doctor                                        # Run diagnostics on DB, vault, providers & connectivity
+sessionmesh providers                                     # Display registered providers & readiness
+
+sessionmesh session create "<title>" [--instructions "..."]
+sessionmesh session list [--query "<text>"]
+sessionmesh session inspect <session-id>
+sessionmesh session connect <session-id> <provider-id> [--native-conversation-id <id>]
+sessionmesh session disconnect <session-id> <provider-id>
+sessionmesh session fork <session-id> <branch-name> [--from-message <msg-id>]
+sessionmesh session export <session-id> --output backup.sessionmesh
+sessionmesh session import backup.sessionmesh
+sessionmesh session delete <session-id>
+
+sessionmesh context inspect <session-id>
+sessionmesh context compile <session-id> --target gemini-web --policy full --budget 8192
+
+sessionmesh sync status
+sessionmesh sync replay <session-id> --after-seq 0
+
+sessionmesh artifact list [--session-id <id>]
+sessionmesh artifact add <file-path> --session-id <id> --mime text/markdown
+
+sessionmesh memory list [--session-id <id>] [--search "<query>"]
+sessionmesh memory add "<title>" "<content>" --scope project --category decision
+
+sessionmesh logs [--limit 50]
+sessionmesh config [--show-token] [--set key=value]
+sessionmesh mcp serve
+sessionmesh relay serve [--host 127.0.0.1] [--port 4181]
+sessionmesh completions <bash|zsh|fish|powershell>
+```
+
+---
+
+## 9. REST API, WebSocket & Universal Session Protocol
+
+All endpoints are versioned under `/api/v1` and documented in live OpenAPI 3.1 format at `GET /api/v1/openapi.json`.
+
+- **Authentication**: `Authorization: Bearer <token>` on all routes except `/api/v1/health` and `/api/v1/openapi.json`.
+- **Origin Validation**: Strict allowlist (`127.0.0.1`, `localhost`, `chrome-extension://`, `moz-extension://`).
+- **Key Endpoints**:
+  - `GET /api/v1/health`, `GET /api/v1/openapi.json`
+  - `GET/POST /api/v1/sessions`, `GET/PATCH/DELETE /api/v1/sessions/{id}`, `POST /api/v1/sessions/{id}/clone`
+  - `GET /api/v1/sessions/{id}/messages`, `PATCH /api/v1/messages/{id}/privacy`, `GET /api/v1/messages/search`
+  - `GET/POST /api/v1/sessions/{id}/branches`, `GET/POST /api/v1/sessions/{id}/checkpoints`, `POST /api/v1/checkpoints/{id}/restore`
+  - `GET /api/v1/providers`, `POST/DELETE /api/v1/providers/{id}/credentials`, `POST /api/v1/providers/{id}/negotiate`
+  - `POST /api/v1/sessions/{id}/connect`, `POST /api/v1/sessions/{id}/disconnect`, `GET /api/v1/sessions/{id}/mappings`
+  - `POST /api/v1/events`, `GET /api/v1/sessions/{id}/events`, `GET /api/v1/sync/status`, `POST /api/v1/sync/pause`
+  - `POST /api/v1/sessions/{id}/context/compile`, `POST /api/v1/sessions/{id}/context/handoff`
+  - `POST /api/v1/sessions/{id}/workspace/send`, `POST /api/v1/sessions/{id}/workspace/compare`
+  - `GET/POST /api/v1/memory`, `GET /api/v1/memory/search`, `PATCH/DELETE /api/v1/memory/{id}`
+  - `GET/POST /api/v1/artifacts`, `GET /api/v1/artifacts/{id}/content`
+  - `GET /api/v1/sessions/{id}/export`, `POST /api/v1/sessions/import`
+  - `GET /api/v1/ws?token=<TOKEN>&session_id=<UUID>&after_seq_pk=0` (cursor replay + heartbeat)
+
+USP v1.0.0 schemas live in [protocol/schemas/](protocol/schemas/event-envelope.schema.json) and [protocol/specification/USP-v1.md](protocol/specification/USP-v1.md).
+
+---
+
+## 10. MCP Server & Coding Agent Integrations
+
+`sessionmesh mcp serve` runs a JSON-RPC 2.0 MCP server over stdio exposing 10 scoped tools (`list_sessions`, `get_session_context`, `search_messages`, `compile_context`, `list_memory`, `add_memory`, `list_artifacts`, `read_artifact`, `list_providers`, `create_branch`) without unrestricted filesystem access.
+
+### VS Code / GitHub Copilot (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "sessionmesh": {
+      "type": "stdio",
+      "command": "sessionmesh",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+### Claude Code / Gemini CLI / OpenCode (`mcp.json`)
+
 ```json
 {
   "mcpServers": {
@@ -79,78 +361,117 @@ pnpm --filter @sessionmesh/dashboard dev
   }
 }
 ```
-See [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) for all agent configs.
+
+Additional agent configs (including Codex TOML): [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md).
 
 ---
 
-## Reproducible Cross-Provider Handoff Demo (Deterministic Fixtures)
+## 11. SDK Usage (TypeScript & Python)
 
-Run Scenario A end-to-end against the real compiled Rust runtime, WebSocket server, Context Compiler, and browser adapters over deterministic Claude, Gemini, and ChatGPT HTML fixtures:
+### TypeScript (`@sessionmesh/sdk`)
 
-```bash
-cargo build -p sessionmesh-cli
-pnpm -r build
-node --test tests/browser/scenario-a.test.mjs
+```ts
+import { SessionMeshClient } from "@sessionmesh/sdk";
+
+const sm = new SessionMeshClient({
+  baseUrl: "http://127.0.0.1:4180",
+  token: process.env.SESSIONMESH_AUTH_TOKEN!,
+});
+
+const { session } = await sm.createSession({ title: "Architecture Sync" });
+const compiled = await sm.compileContext(session.session_id, {
+  target_provider: "gemini-api",
+  policy: "full",
+  token_budget: 8192,
+});
 ```
 
-Steps verified automatically (clearly labeled as deterministic HTML fixtures, not live external provider accounts):
-1. Starts real `sessionmesh` local runtime with SQLite WAL.
-2. Connects `claude-web`, `gemini-web`, and `chatgpt-web` mappings to one universal session.
-3. Captures Claude fixture user & assistant messages → persists in SQLite → broadcasts over WebSocket to Gemini listener.
-4. Compiles context for Gemini, records user-authorized handoff, prepares Gemini editor without auto-submitting, and captures Gemini's continuation.
-5. Compiles combined Claude + Gemini context for ChatGPT, prepares ChatGPT editor, captures ChatGPT's response, and verifies all 6 messages in one unified session.
+### Python (`sdk/python`)
+
+```python
+from sessionmesh import SessionMeshClient
+
+sm = SessionMeshClient(token="sm_admin_...", base_url="http://127.0.0.1:4180")
+created = sm.create_session(title="Architecture Sync")
+compiled = sm.compile_context(created["session"]["session_id"], target_provider="openai-api")
+```
 
 ---
 
-## Supported Provider Matrix
+## 12. Security & Privacy Architecture
 
-See the full 15-capability matrix in [docs/PROVIDER_CAPABILITY_MATRIX.md](docs/PROVIDER_CAPABILITY_MATRIX.md).
+- **Loopback Isolation**: Default bind is `127.0.0.1:4180` with constant-time 256-bit Bearer authentication, Origin allowlist validation, bounded request sizes (`16 MiB` HTTP, `2 MiB` WebSocket), rate limiting, and strict CSP headers.
+- **Encrypted Credential Storage**: Provider API keys are encrypted locally with XChaCha20-Poly1305 (`<data_dir>/secrets/credentials.enc.json`) and never stored in plaintext SQLite tables, audit logs, or `.sessionmesh` exports.
+- **Secret Redaction**: Automated redaction strips OpenAI (`sk-...`), Anthropic (`sk-ant-...`), Google (`AIza...`), GitHub (`ghp_...`, `github_pat_...`), AWS keys, Bearer tokens, and private key blocks.
+- **Indirect Prompt-Injection Mitigation**: Context Compiler separates user `shared_instructions` from historical cross-provider assistant outputs, neutralizing boundary tag spoofing.
+- **End-to-End Encrypted Relay**: Optional cross-device sync via `sessionmesh-relay` forwards only opaque XChaCha20-Poly1305 ciphertexts.
+- **Explicit Non-Claims**: Plaintext context explicitly authorized by the user and sent to a destination AI provider is visible to that provider under its own terms.
 
-| Provider | Kind | Capture | Context Prep | Direct API | Offline |
-|---|---|---|---|---|---|
-| ChatGPT Web (`chatgpt-web`) | Browser | Yes | Yes (no auto-submit) | No | Queue |
-| Claude Web (`claude-web`) | Browser | Yes | Yes (no auto-submit) | No | Queue |
-| Google Gemini Web (`gemini-web`) | Browser | Yes | Yes (no auto-submit) | No | Queue |
-| Microsoft / GitHub Copilot Web (`copilot-web`) | Browser | Yes | Yes (no auto-submit) | No | Queue |
-| OpenAI (`openai-api`) | Official API | Yes | Yes | Yes (SSE) | No |
-| GitHub Models / Copilot (`github-models-api`) | Official API | Yes | Yes | Yes (SSE) | No |
-| Anthropic (`anthropic-api`) | Official API | Yes | Yes | Yes (SSE) | No |
-| Google Gemini (`gemini-api`) | Official API | Yes | Yes | Yes | No |
-| Ollama (`ollama`) | Local API | Yes | Yes | Yes (NDJSON) | **Yes** |
-| OpenAI-Compatible (`openai-compatible`) | Local/Remote | Yes | Yes | Yes (SSE) | Local |
+Full threat matrix: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ---
 
-## Verified Benchmarks (Measured, Not Estimated)
+## 13. Testing & Verification
 
-Measured on Windows x86_64 (`cargo run --release -p sessionmesh-bench`, 500 ACID SQLite WAL events):
-- **Event propagation p50 / p95 / p99**: `0.89 ms` / **`1.68 ms`** / `11.99 ms` (target: p95 < 200 ms)
-- **Sustained event throughput**: `825.4 events/sec`
-- **Cold startup**: `99.63 ms`
-- **Context Compiler (500 messages)**: `15.52 ms`
-- **500-message `.sessionmesh` export / import**: `33.0 ms` / `644.4 ms`
+```bash
+# Rust formatting, lints & full workspace tests (unit + acceptance Scenarios B, C, D, E)
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 
-Full report: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+# TypeScript workspace build, typecheck & unit tests (packages, adapters, extension, dashboard, website)
+pnpm -r build
+pnpm -r typecheck
+pnpm -r test
 
----
+# Scenario A end-to-end browser-fixture test over real compiled Rust runtime & WebSocket
+# Exercises Claude -> Gemini -> ChatGPT -> Copilot adapters on deterministic HTML fixtures
+cargo build -p sessionmesh-cli
+node --test tests/browser/scenario-a.test.mjs
 
-## Security Model
-- Loopback-only default bind (`127.0.0.1:4180`), mandatory 256-bit Bearer token auth, strict Origin allowlist, rate limiting, and CSP headers.
-- API keys stored in local **XChaCha20-Poly1305** encrypted vault (never plaintext SQLite rows or `.sessionmesh` exports).
-- Secret redaction engine strips OpenAI/Anthropic/Google/GitHub/AWS keys and private key blocks from exports, logs, and compiled contexts.
-- Optional self-hosted cross-device relay (`sessionmesh relay serve`) handles opaque XChaCha20-Poly1305 ciphertexts only.
-- Full threat analysis: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+# Public website ESLint + Playwright E2E + responsive/a11y verification
+pnpm --filter @sessionmesh/website lint
+pnpm --filter @sessionmesh/website test:e2e
 
----
-
-## Known Limitations
-- Browser DOM selectors on `chatgpt.com`, `claude.ai`, and `gemini.google.com` can drift when providers change markup; adapters include multi-selector fallback chains and health diagnostics.
-- Live end-to-end testing against external web provider accounts requires real user browser sessions; automated CI verifies deterministic HTML fixtures.
-- Checkpoints restore SessionMesh-managed local branches and cannot roll back remote provider server history.
-- Cross-provider prompt handoff necessarily makes explicitly user-authorized plaintext visible to the destination AI provider.
+# Python SDK tests
+PYTHONPATH=sdk/python python -m unittest discover -s sdk/python/tests -v
+```
 
 ---
 
-## License
+## 14. Measured Benchmarks
 
-Licensed under the [Apache License 2.0](LICENSE).
+Measured on Windows `x86_64-pc-windows-msvc` with Rust `1.99.1` (`cargo run --release -p sessionmesh-bench`, 500 individual ACID SQLite WAL transactions + live Tokio broadcast propagation):
+
+| Workload Metric | Measured Value | Target / Notes |
+|---|---|---|
+| Cold startup (SQLite WAL + migrations + vault + registry) | `99.63 ms` | Native single-binary startup |
+| Sustained event throughput | `825.4 events/sec` | Per-event ACID SQLite WAL commit |
+| Local event propagation p50 | `0.89 ms` | Commit + broadcast delivery |
+| Local event propagation p95 | `1.68 ms` | Engineering target `< 200 ms` |
+| Local event propagation p99 | `11.99 ms` | Includes WAL checkpoint overhead |
+| Context compilation (500 messages, full policy) | `15.52 ms` | Includes redaction & delimiter escaping |
+| SQLite ordered message retrieval (500 messages) | `7.11 ms` | Indexed `(session_id, branch_id, logical_clock, sequence)` |
+| Artifact write / deduplication hit (64 KiB) | `20.21 ms` / `2.00 ms` | SHA-256 + gzip |
+| Export / import `.sessionmesh` archive (500 messages) | `33.00 ms` / `644.40 ms` | Secret stripping + SHA-256 verification |
+
+Full benchmark methodology: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+---
+
+## 15. Known Limitations & Roadmap
+
+- **Browser DOM Drift**: Third-party web AI DOM structures (`claude.ai`, `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, `github.com/copilot`) change periodically. Adapters provide multi-selector fallback chains and diagnostics, and automated CI verifies deterministic HTML fixtures rather than live personal accounts.
+- **Local Checkpoints**: Restoring a checkpoint creates a non-destructive SessionMesh local branch and cannot roll back server-side history inside external AI providers.
+- **OS Keychain Backend**: Credentials currently use the local XChaCha20-Poly1305 vault with key rotation; OS-native keychain integration (Windows Credential Manager, macOS Keychain, Linux Secret Service) is tracked as an upcoming enhancement.
+- **Firefox MV3**: WXT Firefox target configuration is supported; field testing has focused on Chrome and Edge MV3 first.
+
+See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) and [CHANGELOG.md](CHANGELOG.md) for current release readiness.
+
+---
+
+## 16. Contributing & License
+
+Contributions are welcome across Rust core crates, provider adapters ([docs/ADAPTER_SDK.md](docs/ADAPTER_SDK.md)), browser extension improvements, SDKs, and documentation. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+SessionMesh is an independent open-source project licensed under the [Apache License 2.0](LICENSE) and is not affiliated with Anthropic, OpenAI, Google, or Microsoft.
